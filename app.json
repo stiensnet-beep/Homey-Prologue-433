@@ -1,0 +1,280 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "com.stiensnet.prologue433",
+  "version": "0.1.0",
+  "sdk": 3,
+  "compatibility": ">=12.2.0",
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Prologue 433 MHz Sensors",
+    "nl": "Prologue 433 MHz-sensoren"
+  },
+  "description": {
+    "en": "Read cheap 433 MHz temperature/humidity sensors (Prologue, Daniu, FreeTec, Pearl and clones) with Homey's own radio.",
+    "nl": "Lees goedkope 433 MHz temperatuur-/vochtsensoren (Prologue, Daniu, FreeTec, Pearl en klonen) uit met de eigen radio van Homey."
+  },
+  "category": [
+    "climate"
+  ],
+  "tags": {
+    "en": [
+      "433",
+      "433 MHz",
+      "prologue",
+      "daniu",
+      "freetec",
+      "temperature",
+      "humidity",
+      "weather station"
+    ],
+    "nl": [
+      "433",
+      "433 MHz",
+      "prologue",
+      "daniu",
+      "temperatuur",
+      "luchtvochtigheid",
+      "weerstation"
+    ]
+  },
+  "permissions": [
+    "homey:wireless:433"
+  ],
+  "brandColor": "#E8692D",
+  "author": {
+    "name": "JPD"
+  },
+  "source": "https://github.com/stiensnet-beep/Homey-Prologue-433",
+  "support": "https://github.com/stiensnet-beep/Homey-Prologue-433/issues",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "api": {
+    "postReading": {
+      "method": "POST",
+      "path": "/reading"
+    }
+  },
+  "drivers": [
+    {
+      "id": "prologue_th",
+      "name": {
+        "en": "Temperature/humidity sensor",
+        "nl": "Temperatuur-/vochtsensor"
+      },
+      "class": "sensor",
+      "capabilities": [
+        "measure_temperature",
+        "measure_humidity",
+        "alarm_battery"
+      ],
+      "capabilitiesOptions": {
+        "measure_temperature": {
+          "decimals": 1
+        }
+      },
+      "energy": {
+        "batteries": [
+          "OTHER"
+        ]
+      },
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "rf433"
+      ],
+      "images": {
+        "small": "/drivers/prologue_th/assets/images/small.png",
+        "large": "/drivers/prologue_th/assets/images/large.png",
+        "xlarge": "/drivers/prologue_th/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "list_devices",
+          "template": "list_devices",
+          "navigation": {
+            "next": "add_devices"
+          },
+          "options": {
+            "singular": false
+          }
+        },
+        {
+          "id": "add_devices",
+          "template": "add_devices"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Sensor",
+            "nl": "Sensor"
+          },
+          "children": [
+            {
+              "id": "channel",
+              "type": "dropdown",
+              "value": "1",
+              "label": {
+                "en": "Channel",
+                "nl": "Kanaal"
+              },
+              "hint": {
+                "en": "The channel switch on the sensor (1, 2, 3 or X). X is channel 4.",
+                "nl": "Het kanaal dat op de sensor is ingesteld (1, 2, 3 of X). X is kanaal 4."
+              },
+              "values": [
+                {
+                  "id": "1",
+                  "label": {
+                    "en": "1",
+                    "nl": "1"
+                  }
+                },
+                {
+                  "id": "2",
+                  "label": {
+                    "en": "2",
+                    "nl": "2"
+                  }
+                },
+                {
+                  "id": "3",
+                  "label": {
+                    "en": "3",
+                    "nl": "3"
+                  }
+                },
+                {
+                  "id": "4",
+                  "label": {
+                    "en": "4 (X)",
+                    "nl": "4 (X)"
+                  }
+                }
+              ]
+            },
+            {
+              "id": "follow_new_id",
+              "type": "checkbox",
+              "value": true,
+              "label": {
+                "en": "Follow a new sensor ID",
+                "nl": "Nieuwe sensor-ID volgen"
+              },
+              "hint": {
+                "en": "A sensor picks a new random ID when its batteries are replaced. When this device has heard nothing for 3 minutes, it takes over a new ID on its channel that no other device uses.",
+                "nl": "Een sensor kiest een nieuwe willekeurige ID als de batterijen worden vervangen. Als dit apparaat 3 minuten niets heeft gehoord, neemt het een nieuwe ID op zijn kanaal over die geen ander apparaat gebruikt."
+              }
+            },
+            {
+              "id": "sensor_id",
+              "type": "number",
+              "value": -1,
+              "min": -1,
+              "max": 255,
+              "label": {
+                "en": "Sensor ID",
+                "nl": "Sensor-ID"
+              },
+              "hint": {
+                "en": "The ID of the sensor this device listens to (-1 = not learned yet). Several sensors can share a channel; the ID keeps them apart.",
+                "nl": "De ID van de sensor waar dit apparaat naar luistert (-1 = nog niet geleerd). Meerdere sensoren kunnen hetzelfde kanaal delen; de ID houdt ze uit elkaar."
+              }
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Corrections",
+            "nl": "Correcties"
+          },
+          "children": [
+            {
+              "id": "temperature_offset",
+              "type": "number",
+              "value": 0,
+              "min": -10,
+              "max": 10,
+              "step": 0.1,
+              "units": {
+                "en": "°C",
+                "nl": "°C"
+              },
+              "label": {
+                "en": "Temperature offset",
+                "nl": "Temperatuurcorrectie"
+              }
+            },
+            {
+              "id": "humidity_offset",
+              "type": "number",
+              "value": 0,
+              "min": -20,
+              "max": 20,
+              "step": 1,
+              "units": {
+                "en": "%",
+                "nl": "%"
+              },
+              "label": {
+                "en": "Humidity offset",
+                "nl": "Vochtcorrectie"
+              }
+            },
+            {
+              "id": "unavailable_after",
+              "type": "number",
+              "value": 15,
+              "min": 2,
+              "max": 1440,
+              "units": {
+                "en": "min",
+                "nl": "min"
+              },
+              "label": {
+                "en": "Mark unavailable after",
+                "nl": "Onbereikbaar na"
+              },
+              "hint": {
+                "en": "Minutes without a reading before the device is shown as unavailable. Sensors send every 30-60 seconds.",
+                "nl": "Minuten zonder meting voordat het apparaat als onbereikbaar wordt getoond. Sensoren zenden elke 30-60 seconden."
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "signals": {
+    "433": {
+      "prologue": {
+        "words": [
+          [
+            500,
+            1940
+          ],
+          [
+            500,
+            3890
+          ]
+        ],
+        "eof": [
+          500
+        ],
+        "interval": 9180,
+        "sensitivity": 0.35,
+        "minimalLength": 36,
+        "maximalLength": 37,
+        "repetitions": 7
+      }
+    }
+  }
+}

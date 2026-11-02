@@ -1,0 +1,61 @@
+{
+  "id": "com.stiensnet.prologue433",
+  "version": "0.1.0",
+  "sdk": 3,
+  "compatibility": ">=12.2.0",
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "Prologue 433 MHz Sensors",
+    "nl": "Prologue 433 MHz-sensoren"
+  },
+  "description": {
+    "en": "Read cheap 433 MHz temperature/humidity sensors (Prologue, Daniu, FreeTec, Pearl and clones) with Homey's own radio.",
+    "nl": "Lees goedkope 433 MHz temperatuur-/vochtsensoren (Prologue, Daniu, FreeTec, Pearl en klonen) uit met de eigen radio van Homey."
+  },
+  "category": [
+    "climate"
+  ],
+  "tags": {
+    "en": [
+      "433",
+      "433 MHz",
+      "prologue",
+      "daniu",
+      "freetec",
+      "temperature",
+      "humidity",
+      "weather station"
+    ],
+    "nl": [
+      "433",
+      "433 MHz",
+      "prologue",
+      "daniu",
+      "temperatuur",
+      "luchtvochtigheid",
+      "weerstation"
+    ]
+  },
+  "permissions": [
+    "homey:wireless:433"
+  ],
+  "brandColor": "#E8692D",
+  "author": {
+    "name": "JPD"
+  },
+  "source": "https://github.com/stiensnet-beep/Homey-Prologue-433",
+  "support": "https://github.com/stiensnet-beep/Homey-Prologue-433/issues",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "api": {
+    "postReading": {
+      "method": "POST",
+      "path": "/reading"
+    }
+  }
+}

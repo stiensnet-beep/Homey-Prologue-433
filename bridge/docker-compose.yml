@@ -1,0 +1,15 @@
+# rtl_433 -> Homey bridge for sensors that Homey's own radio cannot hear.
+# Usage: copy .env.example to .env, fill it in, then `docker compose up -d`.
+services:
+  rtl433-bridge:
+    image: hertzg/rtl_433:latest
+    container_name: rtl433-bridge
+    restart: unless-stopped
+    devices:
+      - /dev/bus/usb:/dev/bus/usb
+    env_file: .env
+    volumes:
+      - ./bridge.sh:/bridge.sh:ro
+    # -R 3 = only the Prologue decoder. With all decoders on, rtl_433 sometimes
+    # reports these sensors as "TFA-TwinPlus" with nonsense values.
+    entrypoint: ["/bin/sh", "-c", "rtl_433 -R 3 -F json -M level | sh /bridge.sh"]

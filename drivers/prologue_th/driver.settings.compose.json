@@ -1,0 +1,142 @@
+[
+  {
+    "type": "group",
+    "label": {
+      "en": "Sensor",
+      "nl": "Sensor"
+    },
+    "children": [
+      {
+        "id": "channel",
+        "type": "dropdown",
+        "value": "1",
+        "label": {
+          "en": "Channel",
+          "nl": "Kanaal"
+        },
+        "hint": {
+          "en": "The channel switch on the sensor (1, 2, 3 or X). X is channel 4.",
+          "nl": "Het kanaal dat op de sensor is ingesteld (1, 2, 3 of X). X is kanaal 4."
+        },
+        "values": [
+          {
+            "id": "1",
+            "label": {
+              "en": "1",
+              "nl": "1"
+            }
+          },
+          {
+            "id": "2",
+            "label": {
+              "en": "2",
+              "nl": "2"
+            }
+          },
+          {
+            "id": "3",
+            "label": {
+              "en": "3",
+              "nl": "3"
+            }
+          },
+          {
+            "id": "4",
+            "label": {
+              "en": "4 (X)",
+              "nl": "4 (X)"
+            }
+          }
+        ]
+      },
+      {
+        "id": "follow_new_id",
+        "type": "checkbox",
+        "value": true,
+        "label": {
+          "en": "Follow a new sensor ID",
+          "nl": "Nieuwe sensor-ID volgen"
+        },
+        "hint": {
+          "en": "A sensor picks a new random ID when its batteries are replaced. When this device has heard nothing for 3 minutes, it takes over a new ID on its channel that no other device uses.",
+          "nl": "Een sensor kiest een nieuwe willekeurige ID als de batterijen worden vervangen. Als dit apparaat 3 minuten niets heeft gehoord, neemt het een nieuwe ID op zijn kanaal over die geen ander apparaat gebruikt."
+        }
+      },
+      {
+        "id": "sensor_id",
+        "type": "number",
+        "value": -1,
+        "min": -1,
+        "max": 255,
+        "label": {
+          "en": "Sensor ID",
+          "nl": "Sensor-ID"
+        },
+        "hint": {
+          "en": "The ID of the sensor this device listens to (-1 = not learned yet). Several sensors can share a channel; the ID keeps them apart.",
+          "nl": "De ID van de sensor waar dit apparaat naar luistert (-1 = nog niet geleerd). Meerdere sensoren kunnen hetzelfde kanaal delen; de ID houdt ze uit elkaar."
+        }
+      }
+    ]
+  },
+  {
+    "type": "group",
+    "label": {
+      "en": "Corrections",
+      "nl": "Correcties"
+    },
+    "children": [
+      {
+        "id": "temperature_offset",
+        "type": "number",
+        "value": 0,
+        "min": -10,
+        "max": 10,
+        "step": 0.1,
+        "units": {
+          "en": "°C",
+          "nl": "°C"
+        },
+        "label": {
+          "en": "Temperature offset",
+          "nl": "Temperatuurcorrectie"
+        }
+      },
+      {
+        "id": "humidity_offset",
+        "type": "number",
+        "value": 0,
+        "min": -20,
+        "max": 20,
+        "step": 1,
+        "units": {
+          "en": "%",
+          "nl": "%"
+        },
+        "label": {
+          "en": "Humidity offset",
+          "nl": "Vochtcorrectie"
+        }
+      },
+      {
+        "id": "unavailable_after",
+        "type": "number",
+        "value": 15,
+        "min": 2,
+        "max": 1440,
+        "units": {
+          "en": "min",
+          "nl": "min"
+        },
+        "label": {
+          "en": "Mark unavailable after",
+          "nl": "Onbereikbaar na"
+        },
+        "hint": {
+          "en": "Minutes without a reading before the device is shown as unavailable. Sensors send every 30-60 seconds.",
+          "nl": "Minuten zonder meting voordat het apparaat als onbereikbaar wordt getoond. Sensoren zenden elke 30-60 seconden."
+        }
+      }
+    ]
+  }
+]

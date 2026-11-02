@@ -1,0 +1,9 @@
+{
+  "pair": {
+    "name": "Sensor channel __channel__ (ID __id__)",
+    "manual": "Channel __channel__ (not received yet)"
+  },
+  "device": {
+    "no_signal": "No reading for __minutes__ minutes"
+  }
+}

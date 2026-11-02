@@ -1,0 +1,12 @@
+{
+  "words": [
+    [500, 1940],
+    [500, 3890]
+  ],
+  "eof": [500],
+  "interval": 9180,
+  "sensitivity": 0.35,
+  "minimalLength": 36,
+  "maximalLength": 37,
+  "repetitions": 7
+}
