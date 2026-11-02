@@ -2,7 +2,8 @@
 
 **Made by JPD** · version `0.1.0` · Homey SDK 3 (Homey Pro, local)
 
-Read cheap 433 MHz temperature/humidity sensors in Homey and use them in flows,
+Read cheap 433 MHz temperature/humidity sensors — such as the **DANIU sensors from
+AliExpress** — in Homey and use them in flows,
 Insights and dashboards. No bridge, no Domoticz, no cloud: Homey's own 433 MHz
 radio does the receiving. For sensors out of Homey's range there is an optional
 bridge for an RTL-SDR stick.
@@ -14,7 +15,8 @@ bridge for an RTL-SDR stick.
 Everything that speaks the **Prologue** protocol (rtl_433 calls it
 `Prologue-TH`, decoder 3). Known brands:
 
-- **Daniu** temperature/humidity sensors (silver, small LCD, removable stand) — tested
+- **DANIU** wireless temperature/humidity sensors, sold on **AliExpress** (silver case, small LCD,
+  DANIU logo, slide-on wall bracket, channel switch) — tested
 - Prologue (Clas Ohlson)
 - FreeTec NC-7104 (outdoor sensor of the NC-7102 weather station)
 - Pearl NC-7159-675

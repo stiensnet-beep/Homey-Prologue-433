@@ -11,7 +11,8 @@ RTL-SDR-stick.
 
 ## Welke sensoren?
 
-Alles met het **Prologue**-protocol: onder meer **Daniu** (getest), Prologue
+Alles met het **Prologue**-protocol: onder meer de **DANIU-sensoren van AliExpress** (getest; zilverkleurig,
+klein LCD-scherm, DANIU-logo, losse ophangbeugel), Prologue
 (Clas Ohlson), FreeTec NC-7104, Pearl NC-7159-675, TFA 30.3240.10 en veel
 merkloze buitensensoren met een kanaalschakelaar 1-2-3.
 

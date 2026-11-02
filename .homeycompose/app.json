@@ -11,8 +11,8 @@
     "nl": "Prologue 433 MHz-sensoren"
   },
   "description": {
-    "en": "Read cheap 433 MHz temperature/humidity sensors (Prologue, Daniu, FreeTec, Pearl and clones) with Homey's own radio.",
-    "nl": "Lees goedkope 433 MHz temperatuur-/vochtsensoren (Prologue, Daniu, FreeTec, Pearl en klonen) uit met de eigen radio van Homey."
+    "en": "Read cheap 433 MHz temperature/humidity sensors (DANIU from AliExpress, Prologue, FreeTec, Pearl and clones) with Homey's own radio.",
+    "nl": "Lees goedkope 433 MHz temperatuur-/vochtsensoren (DANIU van AliExpress, Prologue, FreeTec, Pearl en klonen) uit met de eigen radio van Homey."
   },
   "category": [
     "climate"
@@ -26,7 +26,8 @@
       "freetec",
       "temperature",
       "humidity",
-      "weather station"
+      "weather station",
+      "aliexpress"
     ],
     "nl": [
       "433",
@@ -35,7 +36,8 @@
       "daniu",
       "temperatuur",
       "luchtvochtigheid",
-      "weerstation"
+      "weerstation",
+      "aliexpress"
     ]
   },
   "permissions": [
