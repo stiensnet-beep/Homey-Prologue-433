@@ -15,6 +15,11 @@ bridge for an RTL-SDR stick.
 Everything that speaks the **Prologue** protocol (rtl_433 calls it
 `Prologue-TH`, decoder 3). Known brands:
 
+![DANIU 433 MHz temperature/humidity sensor from AliExpress: wall bracket with CE label, back with the screwed battery cover, and the front with the LCD and the DANIU logo](docs/images/daniu-sensor.jpg)
+
+*The DANIU sensor from AliExpress: wall bracket (left), back with the
+battery compartment (middle), front with LCD and DANIU logo (right).*
+
 - **DANIU** wireless temperature/humidity sensors, sold on **AliExpress** (silver case, small LCD,
   DANIU logo, slide-on wall bracket, channel switch) — tested
 - Prologue (Clas Ohlson)

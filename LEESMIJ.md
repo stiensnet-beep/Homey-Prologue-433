@@ -11,6 +11,11 @@ RTL-SDR-stick.
 
 ## Welke sensoren?
 
+![DANIU 433 MHz temperatuur-/vochtsensor van AliExpress: ophangbeugel met CE-sticker, achterkant met het geschroefde batterijklepje, en de voorkant met het LCD-scherm en het DANIU-logo](docs/images/daniu-sensor.jpg)
+
+*De DANIU-sensor van AliExpress: ophangbeugel (links), achterkant met het
+batterijvak (midden), voorkant met LCD-scherm en DANIU-logo (rechts).*
+
 Alles met het **Prologue**-protocol: onder meer de **DANIU-sensoren van AliExpress** (getest; zilverkleurig,
 klein LCD-scherm, DANIU-logo, losse ophangbeugel), Prologue
 (Clas Ohlson), FreeTec NC-7104, Pearl NC-7159-675, TFA 30.3240.10 en veel
