@@ -5,6 +5,7 @@
   },
   "device": {
     "no_signal": "Geen meting in __minutes__ minuten",
-    "new_sensors": "Geen meting in __minutes__ minuten. Nieuwe sensor op kanaal __channel__: ID __ids__. Is dat deze sensor met nieuwe batterijen, vul die ID dan in bij Sensor-ID in de apparaatinstellingen."
+    "new_sensor": "Geen meting in __minutes__ minuten. Nieuwe sensor op kanaal __channel__: ID __ids__. Is dat deze sensor met nieuwe batterijen, vul die ID dan in bij Sensor-ID in de apparaatinstellingen.",
+    "new_sensors": "Geen meting in __minutes__ minuten. Nieuwe sensoren op kanaal __channel__: ID's __ids__. Is een daarvan deze sensor met nieuwe batterijen, vul die ID dan in bij Sensor-ID in de apparaatinstellingen."
   }
 }

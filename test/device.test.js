@@ -98,6 +98,7 @@ test('two new sensors on one channel: nothing is taken over until one of them is
   assert.equal(mancave.sensorId, 112);
   assert.equal(mancave.getAvailable(), false);
   assert.ok(mancave.logs.some((line) => line.includes('Several new sensors on channel 3 (IDs 77, 200)')));
+  assert.match(mancave.unavailableMessage, /device\.new_sensors .*"ids":"77, 200"/, 'the message names both');
 
   await world.addDevice('Third', 3, 77); // the user pairs the third sensor
   await sendFor(world, 2 * MIN, [GARAGE, THIRD, NEW]);
@@ -135,7 +136,7 @@ test('a silent device does not take the new ID of another device that went silen
   assert.equal(mancave.sensorId, 112);
   assert.equal(garage.sensorId, 125);
   assert.equal(garage.getAvailable(), false);
-  assert.match(garage.unavailableMessage, /device\.new_sensors .*"ids":"201"/, 'the message names the new sensor');
+  assert.match(garage.unavailableMessage, /device\.new_sensor .*"ids":"201"/, 'the message names the new sensor');
   assert.match(mancave.unavailableMessage, /"ids":"201"/);
 });
 

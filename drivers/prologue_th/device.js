@@ -208,7 +208,9 @@ module.exports = class PrologueDevice extends Homey.Device {
     // While we wait for our sensor, name the new sensors Homey hears on our
     // channel, so the user can enter the right ID when it is not taken over.
     const message = this.newSensorIds.length
-      ? this.homey.__('device.new_sensors', { minutes, channel: this.getSetting('channel'), ids: this.newSensorIds.join(', ') })
+      ? this.homey.__(this.newSensorIds.length === 1 ? 'device.new_sensor' : 'device.new_sensors', {
+        minutes, channel: this.getSetting('channel'), ids: this.newSensorIds.join(', '),
+      })
       : this.homey.__('device.no_signal', { minutes });
     if (this.getAvailable() || message !== this.shownMessage) {
       this.shownMessage = message;
