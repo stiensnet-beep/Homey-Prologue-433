@@ -1,6 +1,6 @@
 # Prologue 433 MHz-sensoren — Homey-app
 
-**Gemaakt door JPD** · versie `0.2.0` · Homey SDK 3 (Homey Pro, lokaal)
+**Gemaakt door JPD** · versie `1.0.0` · Homey SDK 3 (Homey Pro, lokaal)
 
 Lees goedkope 433 MHz temperatuur-/vochtsensoren uit in Homey en gebruik ze in
 flows, Insights en dashboards. Homey ontvangt ze met zijn eigen 433 MHz-radio.

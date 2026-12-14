@@ -1,6 +1,6 @@
 # Prologue 433 MHz Sensors — Homey app
 
-**Made by JPD** · version `0.2.0` · Homey SDK 3 (Homey Pro, local)
+**Made by JPD** · version `1.0.0` · Homey SDK 3 (Homey Pro, local)
 
 Read cheap 433 MHz temperature/humidity sensors — such as the **DANIU sensors from
 AliExpress** — in Homey and use them in flows,
