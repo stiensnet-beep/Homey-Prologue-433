@@ -26,7 +26,7 @@ Measured with `rtl_433 -A` (pulse analyser):
 | gap between frames | 9180 µs (9076-9208) |
 
 The Homey signal definition in `.homeycompose/signals/433/prologue.json` uses
-exactly these values.
+these values, rounded (500, 1940, 3890 and 9180 µs).
 
 ## Frame layout
 

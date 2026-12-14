@@ -31,6 +31,10 @@ docker logs -f rtl433-bridge
 The stick is used by this container only; stop the container before using the
 stick for something else.
 
+The bridge talks to Homey over plain HTTP on your own network, so the API key
+travels unencrypted. Give it only the permission *Apps: control* and keep the
+bridge on your home network.
+
 ## Test the endpoint
 
 ```bash

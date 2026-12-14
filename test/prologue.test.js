@@ -5,11 +5,12 @@ const assert = require('node:assert/strict');
 const { decode, hexToBits } = require('../lib/prologue');
 const { BurstFilter } = require('../lib/burst-filter');
 
-// Real frames from a Daniu sensor, captured with rtl_433 25.12 on 2 Nov 2026.
+// A frame built in the layout of the Daniu sensor that rtl_433 25.12 decoded
+// on 2 Nov 2026 (id 112, channel 3).
 const DANIU_CH3 = '570a0dc3e'; // id 112, channel 3, battery ok, 22.0 C, 62 %
 const DANIU_CH3_LEADING_ZERO = '2b8506e1f0'; // same frame, 37 bits, first of the burst
 
-test('decodes a real Daniu frame', () => {
+test('decodes a Daniu frame', () => {
   assert.deepEqual(decode(hexToBits(DANIU_CH3)), {
     type: 5,
     id: 112,

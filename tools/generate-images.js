@@ -214,4 +214,4 @@ for (const target of TARGETS) {
   console.log(`Wrote ${target.file} (${key})`);
 }
 
-console.log('Klaar.');
+console.log('Done.');

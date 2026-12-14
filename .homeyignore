@@ -1,0 +1,7 @@
+# Not needed on Homey: documentation, tests, tools and the rtl_433 bridge
+# (the bridge runs on a NAS or Raspberry Pi, not on Homey).
+docs/
+test/
+tools/
+bridge/
+*.md

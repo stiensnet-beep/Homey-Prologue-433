@@ -1,13 +1,13 @@
 {
   "name": "com.stiensnet.prologue433",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Homey app for 433 MHz Prologue-protocol temperature/humidity sensors (Prologue, Daniu, FreeTec, Pearl and clones)",
   "main": "app.js",
   "private": true,
   "license": "MIT",
   "author": "JPD",
   "scripts": {
-    "test": "node --test test/prologue.test.js",
+    "test": "node --test test/prologue.test.js test/device.test.js",
     "images": "node tools/generate-images.js",
     "validate": "homey app validate --level publish"
   },

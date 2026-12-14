@@ -1,6 +1,6 @@
 # Prologue 433 MHz Sensors — Homey app
 
-**Made by JPD** · version `0.1.0` · Homey SDK 3 (Homey Pro, local)
+**Made by JPD** · version `0.2.0` · Homey SDK 3 (Homey Pro, local)
 
 Read cheap 433 MHz temperature/humidity sensors — such as the **DANIU sensors from
 AliExpress** — in Homey and use them in flows,
@@ -56,8 +56,13 @@ cd Homey-Prologue-433
 homey app install
 ```
 
-No Git? Use the green **Code** button → *Download ZIP*, unzip, and run
-`homey app install` in that folder.
+No Git? Download the ZIP of the latest version from
+[**Releases**](https://github.com/stiensnet-beep/Homey-Prologue-433/releases),
+unzip it, and run `homey app install` in that folder.
+
+Updates do not arrive by themselves: the app is not in the Homey App Store
+(yet). For a new version, download and install it again; your devices,
+settings and Insights stay.
 
 ## Add sensors
 
@@ -67,9 +72,10 @@ No Git? Use the green **Code** button → *Download ZIP*, unzip, and run
    *"Sensor channel 3 (ID 112)"*. Sensors that are already paired are left out.
 4. Pick the ones you want and give them a name and a room.
 
-The list also always shows *"Channel 1-4 (not received yet)"*. Use that for a
-sensor that is not sending yet or that Homey cannot hear (see the bridge
-below): the device learns the ID of the first unused sensor on that channel.
+After listening, the list also shows *"Channel 1-4 (not received yet)"*. Use
+that for a sensor that is not sending yet or that Homey cannot hear (see the
+bridge below): the device learns the ID of the new sensor on that channel, as
+soon as it is the only unpaired sensor there and has been heard twice.
 
 ## Several sensors on one channel, and new batteries
 
@@ -79,12 +85,27 @@ apart by the sensor **ID**.
 
 That ID is random and changes every time the batteries are replaced. Other
 systems (Domoticz, for example) then show a new sensor and you have to pair
-again. This app does not: when a device has heard nothing for 3 minutes, it
-takes over a new ID on its channel that no other device uses. Flows and
-Insights keep working. Switch this off per device with the setting
-*"Follow a new sensor ID"*.
+again. This app takes the new ID over by itself, so flows and Insights keep
+working, but only when there is no doubt:
 
-Tip: replace the batteries of one sensor at a time when sensors share a channel.
+- the device has heard nothing for *"Mark unavailable after"* (15 minutes by
+  default, at least 10), so it is shown as unavailable first;
+- it is the only device on that channel that is waiting for its sensor;
+- exactly **one** unpaired sensor on that channel appeared after the device
+  went silent, and it was heard at least twice.
+
+A neighbour's sensor that was already sending is never taken over. When two
+new sensors appear on one channel at the same time, nothing is taken over:
+pair the new one as its own device, then the other one is followed. After a
+Homey restart a device first has to hear its own sensor again before it
+follows a new ID.
+
+Switch this off per device with the setting *"Follow a new sensor ID"*. You
+can always type the new ID into the setting *"Sensor ID"*; the pairing list
+shows the IDs Homey hears.
+
+Tips: replace the batteries of one sensor at a time when sensors share a
+channel, and give a new sensor its own channel when you can.
 
 ## Device settings
 
@@ -105,8 +126,13 @@ has no checksum, so the app is careful:
 
 - an **unknown** sensor counts only when the same frame arrives twice in one
   transmission;
-- for a **paired** sensor one frame is enough when channel and ID match and the
-  temperature is within 3 °C of the last value.
+- for a **paired** sensor one frame is enough when channel and ID match, the
+  temperature is within 3 °C and the humidity within 10 % of the last value.
+  A bigger jump (after a gap in reception) counts when the next transmission
+  shows the same;
+- the humidity is removed from a device (temperature-only sensors) only after
+  three confirmed readings without humidity, and comes back when the sensor
+  sends humidity again.
 
 Sensors in a garage, shed or outside are often too far away. Then use the
 bridge.
@@ -125,6 +151,10 @@ See [docs/RTL_433_BRIDGE.md](docs/RTL_433_BRIDGE.md).
 - **Nothing found while pairing.** Press the test button on the sensor (if it
   has one), or take it closer to Homey. Run `homey app run` from the app folder
   to see the log: the first 20 raw frames Homey receives are written there.
+- **A device stays unavailable after new batteries.** Several new sensors on
+  its channel, or another device on that channel is waiting too: see
+  [Several sensors on one channel](#several-sensors-on-one-channel-and-new-batteries).
+  Pair the other new sensor, or type the new ID into the setting *"Sensor ID"*.
 - **Wrong values.** Check with rtl_433 (`rtl_433 -R 3`) what the sensor really
   sends. Open an issue with the output.
 - **Listen without paired devices** (for development): create `env.json` with
@@ -133,7 +163,7 @@ See [docs/RTL_433_BRIDGE.md](docs/RTL_433_BRIDGE.md).
 ## Development
 
 ```bash
-npm test                 # decoder and burst-filter tests (node:test)
+npm test                 # decoder, burst filter, device and bridge tests (node:test)
 npm run validate         # homey app validate --level publish
 npm run images           # regenerate the PNG images
 ```

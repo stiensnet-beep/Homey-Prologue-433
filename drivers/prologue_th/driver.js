@@ -7,6 +7,10 @@ const PAIR_LISTEN_MS = 70 * 1000;
 // Readings from before the pairing session still count, if they are recent.
 const PAIR_RECENT_MS = 10 * 60 * 1000;
 const CHANNELS = [1, 2, 3, 4];
+// A new sensor ID is only taken over when it was heard in this many bursts ...
+const FOLLOW_MIN_BURSTS = 2;
+// ... and recently.
+const FOLLOW_RECENT_MS = 10 * 60 * 1000;
 
 module.exports = class PrologueDriver extends Homey.Driver {
 
@@ -21,13 +25,47 @@ module.exports = class PrologueDriver extends Homey.Driver {
       && Number(device.getSetting('channel')) === channel);
   }
 
+  /**
+   * May `device` take over the sensor of this (confirmed) reading? Only when
+   * there is no doubt: `device` is the only device on the channel that is
+   * waiting for a sensor, and the reading comes from the only unpaired sensor
+   * on that channel that appeared after the device went silent and was heard
+   * in at least two bursts. In every other case (a neighbour's sensor, a new
+   * sensor while another one gets new batteries, two devices silent at once)
+   * nothing is taken over; the user can pair the sensor or set its ID.
+   */
+  mayFollow(device, reading) {
+    const { channel } = reading;
+    const onChannel = this.getDevices().filter((d) => Number(d.getSetting('channel')) === channel);
+    const waiting = onChannel.filter((d) => d.isWaitingForSensor());
+    if (waiting.length !== 1 || waiting[0] !== device) return false;
+
+    const since = device.followSince();
+    const candidates = this.homey.app.receiver.recentSensors(Date.now() - FOLLOW_RECENT_MS)
+      .filter((sensor) => sensor.channel === channel
+        && sensor.firstSeen > since
+        && !onChannel.some((d) => d.sensorId === sensor.id));
+    if (candidates.length > 1) {
+      device.logOnce(`Several new sensors on channel ${channel} (IDs ${candidates.map((s) => s.id).join(', ')}): `
+        + 'not following any of them; pair the new one first');
+      return false;
+    }
+    return candidates.length === 1
+      && candidates[0].id === reading.id
+      && candidates[0].bursts >= FOLLOW_MIN_BURSTS;
+  }
+
   async onPair(session) {
     const { receiver } = this.homey.app;
     await receiver.acquire();
 
-    let listener = null;
+    const listeners = new Set();
+    let released = false;
     session.setHandler('disconnect', async () => {
-      if (listener) receiver.removeListener('reading', listener);
+      for (const listener of listeners) receiver.removeListener('reading', listener);
+      listeners.clear();
+      if (released) return;
+      released = true;
       await receiver.release();
     });
 
@@ -41,22 +79,23 @@ module.exports = class PrologueDriver extends Homey.Driver {
         return true;
       };
 
-      const since = Date.now() - PAIR_RECENT_MS;
-      for (const reading of receiver.lastReadings.values()) {
-        if (reading.receivedAt >= since) add(reading);
-      }
+      for (const sensor of receiver.recentSensors(Date.now() - PAIR_RECENT_MS)) add(sensor.reading);
       if (found.size) session.emit('list_devices', [...found.values()]).catch(this.error);
 
-      listener = (reading) => {
+      const listener = (reading) => {
         if (add(reading)) session.emit('list_devices', [...found.values()]).catch(this.error);
       };
+      listeners.add(listener);
       receiver.on('reading', listener);
-      await new Promise((resolve) => this.homey.setTimeout(resolve, PAIR_LISTEN_MS));
-      receiver.removeListener('reading', listener);
-      listener = null;
+      try {
+        await new Promise((resolve) => this.homey.setTimeout(resolve, PAIR_LISTEN_MS));
+      } finally {
+        receiver.removeListener('reading', listener);
+        listeners.delete(listener);
+      }
 
       // A sensor that is not sending yet (no batteries, out of range) can be
-      // added by channel; it learns the first unused ID heard on that channel.
+      // added by channel; it learns the ID of the new sensor on that channel.
       const manual = CHANNELS.map((channel) => this._manualDevice(channel));
       return [...found.values(), ...manual];
     });
@@ -66,7 +105,6 @@ module.exports = class PrologueDriver extends Homey.Driver {
     return {
       name: this.homey.__('pair.name', { channel: reading.channel, id: reading.id }),
       data: { id: `ch${reading.channel}-id${reading.id}-${Date.now()}` },
-      store: { channel: reading.channel },
       settings: {
         channel: String(reading.channel),
         sensor_id: reading.id,
@@ -78,7 +116,6 @@ module.exports = class PrologueDriver extends Homey.Driver {
     return {
       name: this.homey.__('pair.manual', { channel }),
       data: { id: `ch${channel}-manual-${Date.now()}` },
-      store: { channel },
       settings: { channel: String(channel), sensor_id: -1 },
     };
   }

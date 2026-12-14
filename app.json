@@ -1,7 +1,7 @@
 {
   "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
   "id": "com.stiensnet.prologue433",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "sdk": 3,
   "compatibility": ">=12.2.0",
   "platforms": [
@@ -171,8 +171,8 @@
                 "nl": "Nieuwe sensor-ID volgen"
               },
               "hint": {
-                "en": "A sensor picks a new random ID when its batteries are replaced. When this device has heard nothing for 3 minutes, it takes over a new ID on its channel that no other device uses.",
-                "nl": "Een sensor kiest een nieuwe willekeurige ID als de batterijen worden vervangen. Als dit apparaat 3 minuten niets heeft gehoord, neemt het een nieuwe ID op zijn kanaal over die geen ander apparaat gebruikt."
+                "en": "A sensor picks a new random ID when its batteries are replaced. When this device has heard nothing for 'Mark unavailable after' (at least 10 minutes), it takes over the new ID on its channel, but only when there is exactly one new sensor on that channel and no other device on it is waiting.",
+                "nl": "Een sensor kiest een nieuwe willekeurige ID als de batterijen worden vervangen. Heeft dit apparaat zo lang als 'Onbereikbaar na' niets gehoord (minstens 10 minuten), dan neemt het de nieuwe ID op zijn kanaal over, maar alleen als er precies één nieuwe sensor op dat kanaal is en er geen ander apparaat op dat kanaal wacht."
               }
             },
             {
@@ -181,13 +181,14 @@
               "value": -1,
               "min": -1,
               "max": 255,
+              "step": 1,
               "label": {
                 "en": "Sensor ID",
                 "nl": "Sensor-ID"
               },
               "hint": {
-                "en": "The ID of the sensor this device listens to (-1 = not learned yet). Several sensors can share a channel; the ID keeps them apart.",
-                "nl": "De ID van de sensor waar dit apparaat naar luistert (-1 = nog niet geleerd). Meerdere sensoren kunnen hetzelfde kanaal delen; de ID houdt ze uit elkaar."
+                "en": "The ID of the sensor this device listens to (-1 = not learned yet). Several sensors can share a channel; the ID keeps them apart. The pairing list shows the IDs Homey hears.",
+                "nl": "De ID van de sensor waar dit apparaat naar luistert (-1 = nog niet geleerd). Meerdere sensoren kunnen hetzelfde kanaal delen; de ID houdt ze uit elkaar. De lijst bij het koppelen toont de ID's die Homey hoort."
               }
             }
           ]
