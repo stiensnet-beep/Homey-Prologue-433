@@ -6,6 +6,8 @@ const CHECK_INTERVAL_MS = 60 * 1000;
 // A device only looks for a new sensor ID (new batteries) after it has been
 // silent for 'Mark unavailable after', and never sooner than this.
 const FOLLOW_MIN_SILENCE_MS = 10 * 60 * 1000;
+// After taking over a new ID, switch back when the old sensor is heard again within this time.
+const SWITCH_BACK_MS = 24 * 60 * 60 * 1000;
 // A single unconfirmed frame may not move the values further than this ...
 const MAX_UNCONFIRMED_STEP = 3; // °C
 const MAX_UNCONFIRMED_HUMIDITY_STEP = 10; // %
@@ -20,15 +22,19 @@ module.exports = class PrologueDevice extends Homey.Device {
 
   async onInit() {
     this.receiver = this.homey.app.receiver;
-    this.lastReadingAt = Date.now(); // grace period after a restart
+    this.lastReadingAt = Date.now(); // last used reading; grace period after a restart
+    this.lastHeardAt = 0; // last frame with our channel and ID, also one that was not used
     this.heardSinceStart = false;
     const sensorId = this.getSetting('sensor_id');
     this.sensorId = Number.isInteger(sensorId) ? sensorId : -1;
+    this.previousSensor = this.getStoreValue('previous_sensor') || null; // { id, at } before the last take-over
     this.lowBatteryCount = 0;
     this.noHumidityCount = 0;
     this.lastFrame = null; // { key, at } of the last handled burst
     this.pendingJump = null; // values of a lone frame that did not look like the last values
     this.lastNote = null;
+    this.newSensorIds = []; // new sensors on our channel while we wait; shown when unavailable
+    this.shownMessage = null;
 
     this._onReading = (reading) => {
       if (this._matches(reading)) this._handleReading(reading).catch(this.error);
@@ -49,12 +55,22 @@ module.exports = class PrologueDevice extends Homey.Device {
     // After a restart we do not know when the sensor went silent, so a sensor
     // that is new to us may just as well be a neighbour's.
     if (!this.heardSinceStart) return false;
-    return Date.now() - this.lastReadingAt >= Math.max(FOLLOW_MIN_SILENCE_MS, this._unavailableAfterMs());
+    return Date.now() - this.lastHeardAt >= Math.max(FOLLOW_MIN_SILENCE_MS, this._unavailableAfterMs());
   }
 
   /** A sensor this device takes over must have appeared after this moment. */
   followSince() {
-    return this.sensorId === -1 ? 0 : this.lastReadingAt;
+    return this.sensorId === -1 ? 0 : this.lastHeardAt;
+  }
+
+  /** True when this device heard its own sensor after `time`: a sensor that appeared then is not ours. */
+  heardSince(time) {
+    return this.sensorId !== -1 && this.heardSinceStart && this.lastHeardAt > time;
+  }
+
+  /** The new sensors on our channel while we wait for ours. */
+  noteNewSensors(ids) {
+    this.newSensorIds = ids;
   }
 
   /** Logs a message once, until the next reading. */
@@ -70,25 +86,51 @@ module.exports = class PrologueDevice extends Homey.Device {
 
   _matches(reading) {
     if (reading.channel !== Number(this.getSetting('channel'))) return false;
-    if (reading.id === this.sensorId) return reading.confirmed || this._plausible(reading);
+    if (reading.id === this.sensorId) {
+      // Our sensor is alive, also when this frame is not used.
+      this.lastHeardAt = Date.now();
+      this.heardSinceStart = true;
+      return reading.confirmed || this._plausible(reading);
+    }
+    if (!reading.confirmed) return false;
+
+    // We took over a new ID, but the old sensor is back: that was a mistake.
+    const previous = this.previousSensor;
+    if (previous && reading.id === previous.id && Date.now() - previous.at < SWITCH_BACK_MS
+      && !this.driver.isIdClaimed(reading.channel, reading.id, this)) {
+      this._rememberPrevious(null);
+      this._takeOver(reading.id, 'the old sensor is back');
+      return true;
+    }
 
     // Several sensors can share a channel; the ID keeps them apart. A device
     // without an ID, or one that went silent (new batteries = new ID), takes
     // over a new ID on its channel, but only when the driver sees no doubt.
-    if (!reading.confirmed || !this.driver.mayFollow(this, reading)) return false;
-    this.log(`Sensor ID ${this.sensorId} -> ${reading.id}`);
-    this.sensorId = reading.id;
-    this.setSettings({ sensor_id: reading.id }).catch(this.error);
+    if (!this.driver.mayFollow(this, reading)) return false;
+    if (this.sensorId !== -1) this._rememberPrevious({ id: this.sensorId, at: Date.now() });
+    this._takeOver(reading.id, 'new sensor ID');
     return true;
+  }
+
+  _takeOver(id, why) {
+    this.log(`Sensor ID ${this.sensorId} -> ${id} (${why})`);
+    this.sensorId = id;
+    this.lastHeardAt = Date.now();
+    this.heardSinceStart = true;
+    this.setSettings({ sensor_id: id }).catch(this.error);
+  }
+
+  _rememberPrevious(previous) {
+    this.previousSensor = previous;
+    this.setStoreValue('previous_sensor', previous).catch(this.error);
   }
 
   /** There is no checksum, so a lone frame must look like the last values. */
   _plausible(reading) {
     const lastTemperature = this.getCapabilityValue('measure_temperature');
-    if (typeof lastTemperature !== 'number') return false; // wait for a confirmed burst
-
     const temperature = reading.temperature + (this.getSetting('temperature_offset') || 0);
-    let fits = Math.abs(temperature - lastTemperature) <= MAX_UNCONFIRMED_STEP;
+    // Without a last value, two lone frames of different bursts have to agree (below).
+    let fits = typeof lastTemperature === 'number' && Math.abs(temperature - lastTemperature) <= MAX_UNCONFIRMED_STEP;
     const hasHumidity = this.hasCapability('measure_humidity');
     if ((reading.humidity !== null) !== hasHumidity) {
       fits = false; // a lone frame does not add or remove humidity
@@ -122,9 +164,10 @@ module.exports = class PrologueDevice extends Homey.Device {
     this.lastFrame = { key, at: now };
 
     this.lastReadingAt = now;
-    this.heardSinceStart = true;
     this.pendingJump = null;
     this.lastNote = null;
+    this.newSensorIds = [];
+    this.shownMessage = null;
     if (!this.getAvailable()) await this.setAvailable();
 
     const temperature = reading.temperature + (this.getSetting('temperature_offset') || 0);
@@ -161,13 +204,23 @@ module.exports = class PrologueDevice extends Homey.Device {
 
   async _checkAvailability() {
     const minutes = this.getSetting('unavailable_after') || 15;
-    if (this.getAvailable() && Date.now() - this.lastReadingAt > minutes * 60 * 1000) {
-      await this.setUnavailable(this.homey.__('device.no_signal', { minutes }));
+    if (Date.now() - this.lastReadingAt <= minutes * 60 * 1000) return;
+    // While we wait for our sensor, name the new sensors Homey hears on our
+    // channel, so the user can enter the right ID when it is not taken over.
+    const message = this.newSensorIds.length
+      ? this.homey.__('device.new_sensors', { minutes, channel: this.getSetting('channel'), ids: this.newSensorIds.join(', ') })
+      : this.homey.__('device.no_signal', { minutes });
+    if (this.getAvailable() || message !== this.shownMessage) {
+      this.shownMessage = message;
+      await this.setUnavailable(message);
     }
   }
 
   async onSettings({ newSettings, changedKeys }) {
-    if (changedKeys.includes('sensor_id')) this.sensorId = newSettings.sensor_id;
+    if (changedKeys.includes('sensor_id')) {
+      this.sensorId = newSettings.sensor_id;
+      this._rememberPrevious(null);
+    }
   }
 
   async onDeleted() {

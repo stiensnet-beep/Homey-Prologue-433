@@ -62,20 +62,30 @@ bijvoorbeeld Domoticz moest je de sensor dan opnieuw toevoegen. Deze app neemt
 de nieuwe ID vanzelf over, zodat flows en Insights blijven werken, maar alleen
 als er geen twijfel is:
 
-- het apparaat heeft *"Onbereikbaar na"* lang niets gehoord (standaard 15
-  minuten, minstens 10) en staat dus eerst op onbereikbaar;
-- het is het enige apparaat op dat kanaal dat op zijn sensor wacht;
+- het apparaat heeft *"Onbereikbaar na"* lang niets van zijn sensor gehoord
+  (standaard 15 minuten, minstens 10) en staat dus eerst op onbereikbaar;
 - er is precies **één** ongekoppelde sensor op dat kanaal bijgekomen sinds het
-  apparaat stil werd, en die is minstens twee keer gehoord.
+  apparaat stil werd, en die is minstens twee keer gehoord;
+- alle andere apparaten op dat kanaal hebben hun eigen sensor gehoord nadat de
+  nieuwe verscheen, dus de nieuwe sensor kan niet van hen zijn;
+- er wordt op dat moment niet gekoppeld.
 
-Een sensor van de buren die er al was, wordt nooit overgenomen. Verschijnen er
-tegelijk twee nieuwe sensoren op één kanaal, dan gebeurt er niets: koppel de
-nieuwe sensor als eigen apparaat, daarna wordt de andere gevolgd. Na een
-herstart van Homey moet een apparaat eerst zijn eigen sensor weer horen
-voordat het een nieuwe ID volgt.
+Neemt het apparaat niets over, dan staan in de melding "onbereikbaar" de
+nieuwe sensor-ID's die Homey op dat kanaal hoort. Vul de juiste in bij
+*"Sensor-ID"* in de apparaatinstellingen. Dat gebeurt als:
 
-Je kunt de nieuwe ID ook altijd zelf invullen bij de instelling *"Sensor-ID"*;
-de lijst bij het koppelen toont de ID's die Homey hoort.
+- er tegelijk twee nieuwe sensoren op één kanaal verschijnen (koppel de nieuwe
+  als eigen apparaat, daarna wordt de andere gevolgd);
+- een ander apparaat op dat kanaal ook niets hoort: een dode sensor, of een
+  apparaat *"Kanaal N (nog niet ontvangen)"* dat nooit een sensor heeft geleerd;
+- Homey of de app opnieuw is gestart na de batterijwissel (ook een update van
+  de app): een apparaat moet eerst zijn eigen sensor weer horen voordat het
+  een nieuwe ID volgt.
+
+Een sensor die Homey al hoorde voordat het apparaat stil werd (van de buren,
+bijvoorbeeld), wordt niet overgenomen. Neemt een apparaat toch de verkeerde
+sensor over, dan schakelt het terug zodra de oude sensor binnen 24 uur weer
+gehoord wordt.
 
 Delen sensoren een kanaal, vervang de batterijen dan van één sensor tegelijk,
 en geef een nieuwe sensor als het kan een eigen kanaal.

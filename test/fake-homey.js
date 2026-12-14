@@ -33,9 +33,16 @@ class Device extends Base {
     };
     this.capabilities = new Map([['measure_temperature', null], ['measure_humidity', null], ['alarm_battery', null]]);
     this.available = true;
+    this.store = {};
   }
 
+  getName() { return this.name; }
+
   getSetting(key) { return this.settings[key]; }
+
+  getStoreValue(key) { return key in this.store ? this.store[key] : null; }
+
+  async setStoreValue(key, value) { this.store[key] = value; }
 
   async setSettings(settings) { Object.assign(this.settings, settings); }
 
@@ -88,6 +95,18 @@ const PrologueDriver = require('../drivers/prologue_th/driver');
 const PrologueDevice = require('../drivers/prologue_th/device');
 const api = require('../api');
 
+/** Every world made by a test, so the test file can check for errors afterwards. */
+const worlds = [];
+
+/** One 36-bit Prologue frame. */
+function frame({ id, channel = 3, temperature, humidity = 50, batteryOk = true, type = 5 }) {
+  const bits = (value, length) => Array.from({ length }, (_, i) => (value >> (length - 1 - i)) & 1);
+  return [
+    ...bits(type, 4), ...bits(id, 8), batteryOk ? 1 : 0, 0, ...bits(channel - 1, 2),
+    ...bits(Math.round(temperature * 10) & 0xfff, 12), ...bits(humidity === null ? 0xcc : humidity, 8),
+  ];
+}
+
 const flush = async () => {
   for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
 };
@@ -129,8 +148,9 @@ function createWorld({ radioFailures = 0 } = {}) {
   const receiver = new Receiver(homey, () => {});
   homey.app = { receiver };
   const driver = new PrologueDriver(homey);
+  driver.onInit();
 
-  return {
+  const world = {
     homey,
     signal,
     receiver,
@@ -174,7 +194,18 @@ function createWorld({ radioFailures = 0 } = {}) {
       await flush();
       return answer;
     },
+
+    /** Frames as Homey's radio delivers them, through the real burst filter. */
+    async radio(...frames) {
+      for (const bits of frames) {
+        receiver._onPayload(bits);
+        clock.now += 120;
+      }
+      await flush();
+    },
   };
+  worlds.push(world);
+  return world;
 }
 
-module.exports = { clock, createWorld };
+module.exports = { clock, createWorld, frame, worlds };

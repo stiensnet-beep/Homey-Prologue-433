@@ -15,6 +15,7 @@ const FOLLOW_RECENT_MS = 10 * 60 * 1000;
 module.exports = class PrologueDriver extends Homey.Driver {
 
   async onInit() {
+    this.pairSessions = 0;
     this.log('Prologue driver started');
   }
 
@@ -27,37 +28,52 @@ module.exports = class PrologueDriver extends Homey.Driver {
 
   /**
    * May `device` take over the sensor of this (confirmed) reading? Only when
-   * there is no doubt: `device` is the only device on the channel that is
-   * waiting for a sensor, and the reading comes from the only unpaired sensor
-   * on that channel that appeared after the device went silent and was heard
-   * in at least two bursts. In every other case (a neighbour's sensor, a new
-   * sensor while another one gets new batteries, two devices silent at once)
-   * nothing is taken over; the user can pair the sensor or set its ID.
+   * there is no doubt:
+   * - `device` is waiting for a sensor (see PrologueDevice.isWaitingForSensor);
+   * - no pairing session is open (the user may be pairing this very sensor);
+   * - exactly one unpaired sensor on the channel appeared after the device's
+   *   own sensor went silent, was heard recently and in at least two bursts,
+   *   and it is the sensor of this reading;
+   * - every other device on the channel heard its own sensor after the new
+   *   one appeared, so the new sensor cannot be theirs. A device that hears
+   *   nothing (dead sensor, or one added by channel that never learned a
+   *   sensor) therefore blocks following on its channel.
+   * In every other case nothing is taken over; the device's "unavailable"
+   * message names the new sensors, so the user can enter the right ID.
    */
   mayFollow(device, reading) {
+    if (this.pairSessions > 0 || !device.isWaitingForSensor()) return false;
     const { channel } = reading;
     const onChannel = this.getDevices().filter((d) => Number(d.getSetting('channel')) === channel);
-    const waiting = onChannel.filter((d) => d.isWaitingForSensor());
-    if (waiting.length !== 1 || waiting[0] !== device) return false;
-
     const since = device.followSince();
     const candidates = this.homey.app.receiver.recentSensors(Date.now() - FOLLOW_RECENT_MS)
       .filter((sensor) => sensor.channel === channel
         && sensor.firstSeen > since
         && !onChannel.some((d) => d.sensorId === sensor.id));
-    if (candidates.length > 1) {
-      device.logOnce(`Several new sensors on channel ${channel} (IDs ${candidates.map((s) => s.id).join(', ')}): `
-        + 'not following any of them; pair the new one first');
+    device.noteNewSensors(candidates.map((sensor) => sensor.id));
+
+    if (candidates.length !== 1) {
+      if (candidates.length > 1) {
+        device.logOnce(`Several new sensors on channel ${channel} (IDs ${candidates.map((s) => s.id).join(', ')}): `
+          + 'not following any of them');
+      }
       return false;
     }
-    return candidates.length === 1
-      && candidates[0].id === reading.id
-      && candidates[0].bursts >= FOLLOW_MIN_BURSTS;
+    const [candidate] = candidates;
+    if (candidate.id !== reading.id || candidate.bursts < FOLLOW_MIN_BURSTS) return false;
+    const silent = onChannel.filter((d) => d !== device && !d.heardSince(candidate.firstSeen));
+    if (silent.length) {
+      device.logOnce(`New sensor ${candidate.id} on channel ${channel} could also belong to `
+        + `${silent.map((d) => d.getName()).join(', ')}: not following it`);
+      return false;
+    }
+    return true;
   }
 
   async onPair(session) {
     const { receiver } = this.homey.app;
     await receiver.acquire();
+    this.pairSessions++;
 
     const listeners = new Set();
     let released = false;
@@ -66,6 +82,7 @@ module.exports = class PrologueDriver extends Homey.Driver {
       listeners.clear();
       if (released) return;
       released = true;
+      this.pairSessions--;
       await receiver.release();
     });
 

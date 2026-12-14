@@ -1,8 +1,10 @@
 'use strict';
 
-const test = require('node:test');
+const { test, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { clock, createWorld } = require('./fake-homey');
+const {
+  clock, createWorld, frame, worlds,
+} = require('./fake-homey');
 
 const MIN = 60 * 1000;
 const SEND_EVERY_MS = 35 * 1000;
@@ -17,6 +19,15 @@ async function sendFor(world, ms, sensors) {
     await world.advance(Math.min(SEND_EVERY_MS, end - clock.now));
   }
 }
+
+// No test may leave an error behind in a device or the driver.
+afterEach(() => {
+  for (const world of worlds.splice(0)) {
+    for (const owner of [world.driver, ...world.driver.getDevices()]) {
+      assert.deepEqual(owner.errors.map((err) => (err && err.message) || err), [], `errors in ${owner.name || 'driver'}`);
+    }
+  }
+});
 
 async function homeWithTwoSensors() {
   const world = createWorld();
@@ -64,6 +75,19 @@ test('a sensor that was already there before the silence is never taken over', a
   assert.equal(garage.getAvailable(), false);
 });
 
+test('a neighbour\'s sensor that is heard only now and then is not taken over', async () => {
+  const world = createWorld();
+  const garage = await world.addDevice('Garage', 3, 125);
+  const NEIGHBOUR = { id: 77, temperature: 12, humidity: 70 };
+  await world.receive(NEIGHBOUR);
+  await sendFor(world, 120 * MIN, [GARAGE]);
+  await sendFor(world, 30 * MIN, []); // the garage sensor dies
+  await world.receive(NEIGHBOUR);
+  await world.advance(5 * MIN);
+  await world.receive(NEIGHBOUR);
+  assert.equal(garage.sensorId, 125);
+});
+
 test('two new sensors on one channel: nothing is taken over until one of them is paired', async () => {
   const { world, mancave, garage } = await homeWithTwoSensors();
   const THIRD = { id: 77, temperature: 19, humidity: 60 };
@@ -99,6 +123,67 @@ test('following can be switched off', async () => {
   const { world, mancave } = await homeWithTwoSensors();
   mancave.settings.follow_new_id = false;
   await sendFor(world, 20 * MIN, [GARAGE, { id: 200, temperature: 21, humidity: 56 }]);
+  assert.equal(mancave.sensorId, 112);
+});
+
+test('a silent device does not take the new ID of another device that went silent later', async () => {
+  const { world, mancave, garage } = await homeWithTwoSensors();
+  await sendFor(world, 60 * MIN, [GARAGE]); // the mancave sensor is dead
+  await world.advance(40 * 1000); // the garage sensor gets new batteries
+  const NEW_GARAGE = { id: 201, temperature: 8.6, humidity: 82 };
+  await sendFor(world, 30 * MIN, [NEW_GARAGE]);
+  assert.equal(mancave.sensorId, 112);
+  assert.equal(garage.sensorId, 125);
+  assert.equal(garage.getAvailable(), false);
+  assert.match(garage.unavailableMessage, /device\.new_sensors .*"ids":"201"/, 'the message names the new sensor');
+  assert.match(mancave.unavailableMessage, /"ids":"201"/);
+});
+
+test('a device added by channel does not take the new ID of a paired device', async () => {
+  const { world, mancave, garage } = await homeWithTwoSensors();
+  const shed = await world.addDevice('Shed', 3, -1); // "Channel 3 (not received yet)"
+  await world.advance(40 * 1000); // the mancave sensor gets new batteries
+  const NEW = { id: 200, temperature: 21.2, humidity: 56 };
+  await sendFor(world, 30 * MIN, [GARAGE, NEW]);
+  assert.equal(shed.sensorId, -1);
+  assert.equal(mancave.sensorId, 112);
+  assert.match(mancave.unavailableMessage, /"ids":"200"/);
+  assert.equal(garage.sensorId, 125);
+});
+
+test('switches back when the old sensor is heard again after a wrong take-over', async () => {
+  const { world, mancave, garage } = await homeWithTwoSensors();
+  await sendFor(world, 16 * MIN, [MANCAVE]); // the garage sensor is out of range
+  const NEW = { id: 90, temperature: 19, humidity: 45 }; // a new sensor is switched on
+  await sendFor(world, 2 * MIN, [MANCAVE, NEW]);
+  assert.equal(garage.sensorId, 90, 'nothing showed it was not the garage sensor');
+  await sendFor(world, 2 * MIN, [MANCAVE, NEW, GARAGE]); // the garage sensor is back
+  assert.equal(garage.sensorId, 125);
+  assert.equal(garage.getCapabilityValue('measure_temperature'), 8.5);
+  assert.equal(mancave.sensorId, 112);
+});
+
+test('nothing is taken over while a pairing session is open', async () => {
+  const { world, mancave } = await homeWithTwoSensors();
+  const handlers = {};
+  await world.driver.onPair({ setHandler: (name, fn) => { handlers[name] = fn; }, emit: async () => {} });
+  const NEW = { id: 200, temperature: 21.4, humidity: 57 };
+  await sendFor(world, 20 * MIN, [GARAGE, NEW]);
+  assert.equal(mancave.sensorId, 112);
+  await handlers.disconnect();
+  await sendFor(world, 2 * MIN, [GARAGE, NEW]);
+  assert.equal(mancave.sensorId, 200);
+});
+
+test('lone frames of its own sensor keep a device from looking for a new one', async () => {
+  const { world, mancave } = await homeWithTwoSensors();
+  const NEW = { id: 200, temperature: 15, humidity: 60 };
+  for (let i = 0; i < 40; i++) { // 23 minutes of lone frames that never agree
+    await world.receive({ id: 112, temperature: i % 2 ? 10 : 30, humidity: 56, confirmed: false });
+    await world.receive(GARAGE);
+    await world.receive(NEW);
+    await world.advance(SEND_EVERY_MS);
+  }
   assert.equal(mancave.sensorId, 112);
 });
 
@@ -167,6 +252,36 @@ test('a lone frame with a big temperature jump counts when the next burst agrees
   await world.receive({ id: 112, temperature: 8.6, humidity: 80, confirmed: false });
   assert.equal(device.getCapabilityValue('measure_temperature'), 8.6);
   assert.equal(device.getAvailable(), true);
+});
+
+test('a new device gets its first value from two lone frames that agree', async () => {
+  const world = createWorld();
+  const device = await world.addDevice('Mancave', 3, 112);
+  await world.receive({ ...MANCAVE, confirmed: false });
+  assert.equal(device.getCapabilityValue('measure_temperature'), null);
+  await world.advance(SEND_EVERY_MS);
+  await world.receive({ ...MANCAVE, confirmed: false });
+  assert.equal(device.getCapabilityValue('measure_temperature'), 21);
+});
+
+test('frames from the radio: a lone frame, then the confirming one', async () => {
+  const world = createWorld();
+  const device = await world.addDevice('Pool', 3, 112);
+  await world.radio(frame({ id: 112, temperature: 24.2, humidity: 61 }), frame({ id: 112, temperature: 24.2, humidity: 61 }));
+  assert.equal(device.getCapabilityValue('measure_temperature'), 24.2);
+  assert.equal(device.getCapabilityValue('measure_humidity'), 61);
+  for (let i = 1; i <= 3; i++) { // a temperature-only sensor
+    await world.advance(SEND_EVERY_MS);
+    const bits = frame({ id: 112, temperature: 24.2 + i / 10, humidity: null });
+    await world.radio(bits, bits, bits);
+  }
+  assert.equal(device.hasCapability('measure_humidity'), false);
+  assert.equal(device.getCapabilityValue('measure_temperature'), 24.5);
+  await world.advance(SEND_EVERY_MS);
+  await world.radio(frame({ id: 112, temperature: 24.5, humidity: 59 }));
+  assert.equal(device.hasCapability('measure_humidity'), false, 'one lone frame does not bring it back');
+  await world.radio(frame({ id: 112, temperature: 24.5, humidity: 59 }));
+  assert.equal(device.getCapabilityValue('measure_humidity'), 59);
 });
 
 test('the battery alarm needs two low readings in a row', async () => {

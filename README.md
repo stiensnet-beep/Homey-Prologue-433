@@ -88,21 +88,32 @@ systems (Domoticz, for example) then show a new sensor and you have to pair
 again. This app takes the new ID over by itself, so flows and Insights keep
 working, but only when there is no doubt:
 
-- the device has heard nothing for *"Mark unavailable after"* (15 minutes by
-  default, at least 10), so it is shown as unavailable first;
-- it is the only device on that channel that is waiting for its sensor;
+- the device has heard nothing from its sensor for *"Mark unavailable after"*
+  (15 minutes by default, at least 10), so it is shown as unavailable first;
 - exactly **one** unpaired sensor on that channel appeared after the device
-  went silent, and it was heard at least twice.
+  went silent, and it was heard at least twice;
+- every other device on that channel has heard its own sensor since the new
+  one appeared, so the new sensor cannot be theirs;
+- no pairing session is open.
 
-A neighbour's sensor that was already sending is never taken over. When two
-new sensors appear on one channel at the same time, nothing is taken over:
-pair the new one as its own device, then the other one is followed. After a
-Homey restart a device first has to hear its own sensor again before it
-follows a new ID.
+When nothing is taken over, the device's "unavailable" message names the new
+sensor IDs Homey hears on its channel: enter the right one under
+*"Sensor ID"* in the device settings. That happens when:
 
-Switch this off per device with the setting *"Follow a new sensor ID"*. You
-can always type the new ID into the setting *"Sensor ID"*; the pairing list
-shows the IDs Homey hears.
+- two new sensors appear on one channel at the same time (pair the new one as
+  its own device, then the other one is followed);
+- another device on that channel hears nothing either: a dead sensor, or a
+  *"Channel N (not received yet)"* device that never learned a sensor;
+- Homey or the app restarted after the batteries were replaced (an app update
+  counts too): a device first has to hear its own sensor again before it
+  follows a new ID.
+
+A sensor that Homey already heard before the device went silent (a
+neighbour's, for example) is not taken over. If a device does take over the
+wrong sensor, it switches back as soon as its old sensor is heard again
+within 24 hours.
+
+Switch this off per device with the setting *"Follow a new sensor ID"*.
 
 Tips: replace the batteries of one sensor at a time when sensors share a
 channel, and give a new sensor its own channel when you can.
@@ -151,10 +162,10 @@ See [docs/RTL_433_BRIDGE.md](docs/RTL_433_BRIDGE.md).
 - **Nothing found while pairing.** Press the test button on the sensor (if it
   has one), or take it closer to Homey. Run `homey app run` from the app folder
   to see the log: the first 20 raw frames Homey receives are written there.
-- **A device stays unavailable after new batteries.** Several new sensors on
-  its channel, or another device on that channel is waiting too: see
+- **A device stays unavailable after new batteries.** Its "unavailable"
+  message names the new sensor IDs on its channel: enter the right one under
+  *"Sensor ID"*. Why it was not taken over by itself: see
   [Several sensors on one channel](#several-sensors-on-one-channel-and-new-batteries).
-  Pair the other new sensor, or type the new ID into the setting *"Sensor ID"*.
 - **Wrong values.** Check with rtl_433 (`rtl_433 -R 3`) what the sensor really
   sends. Open an issue with the output.
 - **Listen without paired devices** (for development): create `env.json` with

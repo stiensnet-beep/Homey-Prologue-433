@@ -4,6 +4,7 @@
     "manual": "Channel __channel__ (not received yet)"
   },
   "device": {
-    "no_signal": "No reading for __minutes__ minutes"
+    "no_signal": "No reading for __minutes__ minutes",
+    "new_sensors": "No reading for __minutes__ minutes. New sensor on channel __channel__: ID __ids__. If that is this sensor with new batteries, enter its ID under Sensor ID in the device settings."
   }
 }

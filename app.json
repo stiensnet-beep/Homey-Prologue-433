@@ -171,8 +171,8 @@
                 "nl": "Nieuwe sensor-ID volgen"
               },
               "hint": {
-                "en": "A sensor picks a new random ID when its batteries are replaced. When this device has heard nothing for 'Mark unavailable after' (at least 10 minutes), it takes over the new ID on its channel, but only when there is exactly one new sensor on that channel and no other device on it is waiting.",
-                "nl": "Een sensor kiest een nieuwe willekeurige ID als de batterijen worden vervangen. Heeft dit apparaat zo lang als 'Onbereikbaar na' niets gehoord (minstens 10 minuten), dan neemt het de nieuwe ID op zijn kanaal over, maar alleen als er precies één nieuwe sensor op dat kanaal is en er geen ander apparaat op dat kanaal wacht."
+                "en": "A sensor picks a new random ID when its batteries are replaced. When this device has heard nothing for 'Mark unavailable after' (at least 10 minutes), it takes over the new ID on its channel, but only when there is exactly one new sensor on that channel and every other device on that channel still hears its own sensor. Otherwise the 'unavailable' message names the new IDs.",
+                "nl": "Een sensor kiest een nieuwe willekeurige ID als de batterijen worden vervangen. Heeft dit apparaat zo lang als 'Onbereikbaar na' niets gehoord (minstens 10 minuten), dan neemt het de nieuwe ID op zijn kanaal over, maar alleen als er precies één nieuwe sensor op dat kanaal is en alle andere apparaten op dat kanaal hun eigen sensor nog horen. Anders noemt de melding 'onbereikbaar' de nieuwe ID's."
               }
             },
             {
